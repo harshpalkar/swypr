@@ -1,5 +1,10 @@
 import { Request, Response, NextFunction } from "express";
 import { MovieService } from "../services/movie.service";
+// import {
+//   movieIdParamsSchema,
+//   movieListQuerySchema,
+//   swipedBodySchema,
+// } from "../validators/movie.validator";
 
 const movieService = new MovieService();
 export class MovieController {
