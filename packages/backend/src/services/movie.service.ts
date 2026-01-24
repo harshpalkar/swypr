@@ -14,12 +14,36 @@ const movies: Movie[] = [
   },
 ];
 
+type GetAllInput = {
+  limit?: number;
+};
+
+type SwipeInput = {
+  movieId: string;
+  direction: "left" | "right";
+};
+
 export class MovieService {
-  getAll(): Movie[] {
-    return movies;
+  getAll(query: GetAllInput): Movie[] {
+    const limit = query.limit ?? movies.length;
+    return movies.splice(0, limit);
   }
 
   getById(id: string): Movie | any {
-    return movies.find((m) => m.id === id);
+    const movie = movies.find((m) => m.id === id);
+    if (!movie) {
+      throw new Error("Movie not found");
+    }
+    return movie;
+  }
+
+  swipeMovie(input: SwipeInput) {
+    const movie = movies.find((m) => m.id === input.movieId);
+    if (!movie) {
+      throw new Error("Movie not found");
+    }
+    if (input.direction === "right") {
+      // code will be written later
+    }
   }
 }
