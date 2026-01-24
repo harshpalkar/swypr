@@ -1,12 +1,12 @@
 import { z } from "zod";
 
 // params
-const movieIdParamsSchema = z.object({
+export const movieIdParamsSchema = z.object({
   id: z.string().min(1, "movie ID is required."),
 });
 
 // Query
-const movieListQuerySchema = z.object({
+export const movieListQuerySchema = z.object({
   limit: z
     .string()
     .optional()
@@ -15,12 +15,12 @@ const movieListQuerySchema = z.object({
 });
 
 // Body
-const swipedBodySchema = z.object({
+export const swipedBodySchema = z.object({
   direction: z.enum(["left", "right"]),
 });
 
-module.exports = {
-  movieIdParamsSchema,
-  movieListQuerySchema,
-  swipedBodySchema,
-};
+// module.exports = {
+//   movieIdParamsSchema,
+//   movieListQuerySchema,
+//   swipedBodySchema,
+// };
