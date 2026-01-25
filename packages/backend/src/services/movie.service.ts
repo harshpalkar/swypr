@@ -1,5 +1,6 @@
 import { NotFoundError } from "../errors";
 import { Movie } from "../types/movie";
+import movieRepository from "../repositories/movie.repository";
 const movies: Movie[] = [
   {
     id: "1",
@@ -25,21 +26,28 @@ type SwipeInput = {
 };
 
 export class MovieService {
-  getAll(query: GetAllInput): Movie[] {
-    const limit = query.limit ?? movies.length;
-    return movies.splice(0, limit);
+  getAllMovies(): Movie[] {
+    return movieRepository.findAll();
   }
 
-  getById(id: string): Movie | any {
-    const movie = movies.find((m) => m.id === id);
+  getMovieById(id: string): Movie | any {
+    const movie = movieRepository.findById(id);
     if (!movie) {
       throw new NotFoundError("Movie not found");
     }
     return movie;
   }
 
+  deleteMovie(id: string): void {
+    const deleted = movieRepository.deleteById(id);
+
+    if (!deleted) {
+      throw new NotFoundError(`Movie with id ${id} not found`);
+    }
+  }
+
   swipeMovie(input: SwipeInput) {
-    const movie = movies.find((m) => m.id === input.movieId);
+    const movie = movieRepository.findById(input.movieId);
     if (!movie) {
       throw new NotFoundError("Movie not found");
     }
