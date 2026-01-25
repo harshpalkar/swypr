@@ -1,3 +1,4 @@
+import { NotFoundError } from "../errors";
 import { Movie } from "../types/movie";
 const movies: Movie[] = [
   {
@@ -32,7 +33,7 @@ export class MovieService {
   getById(id: string): Movie | any {
     const movie = movies.find((m) => m.id === id);
     if (!movie) {
-      throw new Error("Movie not found");
+      throw new NotFoundError("Movie not found");
     }
     return movie;
   }
@@ -40,7 +41,7 @@ export class MovieService {
   swipeMovie(input: SwipeInput) {
     const movie = movies.find((m) => m.id === input.movieId);
     if (!movie) {
-      throw new Error("Movie not found");
+      throw new NotFoundError("Movie not found");
     }
     if (input.direction === "right") {
       // code will be written later

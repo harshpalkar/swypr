@@ -3,7 +3,6 @@ import cors = require("cors");
 import routes = require("./routes");
 import notFoundMiddleware = require("./middlewares/notFound.middleware");
 import errorMiddleware = require("./middlewares/error.middleware");
-import movieRoutes = require("./routes/movie.routes");
 const app = express();
 
 // global middlewares
