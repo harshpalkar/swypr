@@ -26,12 +26,14 @@ type SwipeInput = {
 };
 
 export class MovieService {
+  constructor(private readonly repo = movieRepository) {}
+
   getAllMovies(): Movie[] {
-    return movieRepository.findAll();
+    return this.repo.findAll();
   }
 
   getMovieById(id: string): Movie | any {
-    const movie = movieRepository.findById(id);
+    const movie = this.repo.findById(id);
     if (!movie) {
       throw new NotFoundError("Movie not found");
     }
@@ -39,7 +41,7 @@ export class MovieService {
   }
 
   deleteMovie(id: string): void {
-    const deleted = movieRepository.deleteById(id);
+    const deleted = this.repo.deleteById(id);
 
     if (!deleted) {
       throw new NotFoundError(`Movie with id ${id} not found`);
@@ -47,7 +49,7 @@ export class MovieService {
   }
 
   swipeMovie(input: SwipeInput) {
-    const movie = movieRepository.findById(input.movieId);
+    const movie = this.repo.findById(input.movieId);
     if (!movie) {
       throw new NotFoundError("Movie not found");
     }
