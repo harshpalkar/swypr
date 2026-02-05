@@ -11,7 +11,7 @@ export class MovieController {
   getAll(req: Request, res: Response, next: NextFunction) {
     try {
       const query = movieListQuerySchema.parse(req.query);
-      const movies = movieService.getAll(query);
+      const movies = movieService.getAllMovies();
       res.status(200).json({ data: movies });
     } catch (err) {
       next(err);
@@ -21,12 +21,7 @@ export class MovieController {
   getById(req: Request, res: Response, next: NextFunction) {
     try {
       const params = movieIdParamsSchema.parse(req.params);
-      const movie = movieService.getById(params.id);
-      if (!movie) {
-        res.status(400).json({
-          message: "Movie not found",
-        });
-      }
+      const movie = movieService.getMovieById(params.id);
       res.status(200).json({ data: movie });
     } catch (err) {
       next(err);
