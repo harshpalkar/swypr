@@ -8,9 +8,15 @@ const OpenAPIResponseValidator =
   require("openapi-response-validator").default ||
   require("openapi-response-validator");
 
-const validator = new OpenAPIResponseValidator({
-  openApiSpec: openApiDocument,
-});
+const validate = (
+  path: string,
+  method: string,
+  status: number,
+  body: unknown,
+) =>
+  new OpenAPIResponseValidator({
+    responses: (openApiDocument.paths as any)[path][method].responses,
+  }).validateResponse(status, status === 204 ? undefined : body);
 
 const expectContract = (
   path: string,
@@ -18,8 +24,7 @@ const expectContract = (
   status: number,
   body: unknown,
 ) => {
-  const error = validator.validateResponse(status, body, path, method);
-  expect(error).toBeUndefined();
+  expect(validate(path, method, status, body)).toBeUndefined();
 };
 
 describe("OpenAPI contract", () => {
@@ -57,5 +62,11 @@ describe("OpenAPI contract", () => {
 
     expect(response.status).toBe(404);
     expectContract("/movies/{id}", "get", response.status, response.body);
+  });
+
+  it("rejects a response that breaks the contract", () => {
+    expect(
+      validate("/movies/{id}", "get", 200, { data: { id: 1 } }),
+    ).toBeDefined();
   });
 });
