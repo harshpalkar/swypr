@@ -1,8 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-import HttpError = require("../utils/httpError");
+import { NotFoundError } from "../errors";
 
 function notFoundMiddleware(_req: Request, _res: Response, next: NextFunction) {
-  next(new HttpError(404, "Route not found"));
+  next(new NotFoundError("Route not found"));
 }
 
 export = notFoundMiddleware;

@@ -1,8 +1,10 @@
 import { Request, Response, NextFunction } from "express";
-import HttpError = require("../utils/httpError");
 import { BadRequestError, BaseError, NotFoundError } from "../errors";
 import logger = require("../utils/logger");
 import { ZodError } from "zod";
+
+// Errors raised by Express and its body parser carry their own status.
+type ClientError = Error & { status?: number; expose?: boolean };
 
 function errorMiddleware(
   err: Error,
@@ -23,6 +25,9 @@ function errorMiddleware(
       statusCode = 400;
     }
     message = err.message;
+  } else if (isClientError(err)) {
+    statusCode = err.status;
+    message = err.expose ? err.message : "Bad request";
   } else {
     logger.error({ err }, "Unhandled error");
   }
@@ -30,6 +35,10 @@ function errorMiddleware(
     status: "error",
     message,
   });
+}
+
+function isClientError(err: ClientError): err is ClientError & { status: number } {
+  return typeof err.status === "number" && err.status >= 400 && err.status < 500;
 }
 
 export = errorMiddleware;
