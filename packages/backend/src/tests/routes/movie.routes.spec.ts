@@ -1,16 +1,11 @@
+import { mockMovieController } from "../test-utils/mockServices";
 import request from "supertest";
 import app from "../../app";
 import { BadRequestError } from "../../errors";
 import { buildMovie } from "../factories/movie.factory";
 
-const movieControllerMock = {
-  getAll: jest.fn(),
-  getById: jest.fn(),
-  swipeMovie: jest.fn(),
-};
-
 jest.mock("../../controllers/movie.controller", () => ({
-  MovieController: jest.fn().mockImplementation(() => movieControllerMock),
+  MovieController: jest.fn().mockImplementation(() => mockMovieController),
 }));
 
 describe("Movie routes", () => {
@@ -20,7 +15,7 @@ describe("Movie routes", () => {
 
   describe("GET /movies", () => {
     it("wires to MovieController.getAll", async () => {
-      movieControllerMock.getAll.mockImplementation((_req, res) => {
+      mockMovieController.getAll.mockImplementation((_req, res) => {
         res.status(200).json({ data: [] });
       });
 
@@ -28,13 +23,13 @@ describe("Movie routes", () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ data: [] });
-      expect(movieControllerMock.getAll).toHaveBeenCalledTimes(1);
+      expect(mockMovieController.getAll).toHaveBeenCalledTimes(1);
     });
   });
 
   describe("GET /movies/:id", () => {
     it("wires to MovieController.getById with params", async () => {
-      movieControllerMock.getById.mockImplementation((req, res) => {
+      mockMovieController.getById.mockImplementation((req, res) => {
         const movie = buildMovie({ id: req.params.id });
         res.status(200).json({ data: movie });
       });
@@ -43,13 +38,13 @@ describe("Movie routes", () => {
 
       expect(response.status).toBe(200);
       expect(response.body).toEqual({ data: buildMovie({ id: "123" }) });
-      expect(movieControllerMock.getById).toHaveBeenCalledTimes(1);
+      expect(mockMovieController.getById).toHaveBeenCalledTimes(1);
     });
   });
 
   describe("POST /movies/:id/swipe", () => {
     it("wires to MovieController.swipeMovie", async () => {
-      movieControllerMock.swipeMovie.mockImplementation((_req, res) => {
+      mockMovieController.swipeMovie.mockImplementation((_req, res) => {
         res.status(204).send();
       });
 
@@ -58,11 +53,11 @@ describe("Movie routes", () => {
         .send({ direction: "left" });
 
       expect(response.status).toBe(204);
-      expect(movieControllerMock.swipeMovie).toHaveBeenCalledTimes(1);
+      expect(mockMovieController.swipeMovie).toHaveBeenCalledTimes(1);
     });
 
     it("propagates validation errors to error middleware", async () => {
-      movieControllerMock.swipeMovie.mockImplementation((_req, _res, next) => {
+      mockMovieController.swipeMovie.mockImplementation((_req, _res, next) => {
         next(new BadRequestError("invalid swipe"));
       });
 
@@ -75,7 +70,7 @@ describe("Movie routes", () => {
         status: "error",
         message: "invalid swipe",
       });
-      expect(movieControllerMock.swipeMovie).toHaveBeenCalledTimes(1);
+      expect(mockMovieController.swipeMovie).toHaveBeenCalledTimes(1);
     });
   });
 });

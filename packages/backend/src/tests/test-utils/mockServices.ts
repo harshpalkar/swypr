@@ -4,3 +4,9 @@ export const mockMovieService = {
     deleteMovie: jest.fn(),
     swipeMovie: jest.fn(),
 }
+
+export const mockMovieController = {
+    getAll: jest.fn(),
+    getById: jest.fn(),
+    swipeMovie: jest.fn(),
+}
