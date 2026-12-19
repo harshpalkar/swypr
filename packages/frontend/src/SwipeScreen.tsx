@@ -33,7 +33,12 @@ export function SwipeScreen() {
           <button onClick={retry}>Try again</button>
         </div>
       );
-    return <p className="note">You have seen every film we have. Your likes are under Liked.</p>;
+    return (
+      <div className="note">
+        <p>You have seen every film we have for now. Your likes are under Liked.</p>
+        <button onClick={retry}>Look again</button>
+      </div>
+    );
   }
 
   const dx = drag?.dx ?? 0;

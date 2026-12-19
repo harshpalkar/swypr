@@ -51,6 +51,11 @@ describe("swiping", () => {
     expect((await swipe("nope", "right")).status).toBe(404);
   });
 
+  it("survives the same film twice in one page", async () => {
+    const film = { ...buildMovie({ id: "sample-9" }), popularity: 1 };
+    await expect(movieRepository.upsertMany([film, film])).resolves.toBeUndefined();
+  });
+
   it("honours limit", async () => {
     expect(ids(await feed(ME, "?limit=2"))).toHaveLength(2);
   });

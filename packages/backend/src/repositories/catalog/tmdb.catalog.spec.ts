@@ -61,6 +61,18 @@ describe("TMDB catalog", () => {
     expect(movies?.map((m) => m.id)).toEqual(["1"]);
   });
 
+  it("counts a page whose details all fail as unreachable", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ results: [{ id: 1 }] }))
+      .mockResolvedValueOnce(json({}, false));
+    await expect(catalog.popular(1)).resolves.toBeNull();
+  });
+
+  it("treats pages past TMDB's last as the end", async () => {
+    await expect(catalog.popular(501)).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("returns null when TMDB cannot be reached", async () => {
     fetchMock.mockRejectedValue(new Error("offline"));
     await expect(catalog.popular(1)).resolves.toBeNull();

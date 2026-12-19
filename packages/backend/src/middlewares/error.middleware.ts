@@ -36,7 +36,9 @@ function errorMiddleware(
     statusCode = err.status;
     message = err.expose ? err.message : "Bad request";
   } else {
-    logger.error({ err }, "Unhandled error");
+    // name the fields: database errors carry query parameters, visitor id included
+    const { name, message: cause, stack, driverError } = err as Error & { driverError?: { code?: string } };
+    logger.error({ err: { name, message: cause, stack, code: driverError?.code } }, "Unhandled error");
   }
   return res.status(statusCode).json({
     status: "error",

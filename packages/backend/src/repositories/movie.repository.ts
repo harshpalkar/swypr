@@ -13,7 +13,9 @@ class MovieRepository {
 
   async upsertMany(list: CatalogMovie[]): Promise<void> {
     if (list.length === 0) return;
-    const rows = list.map((m) => ({
+    // Postgres rejects an upsert that names a row twice
+    const unique = [...new Map(list.map((m) => [m.id, m])).values()];
+    const rows = unique.map((m) => ({
       id: m.id,
       title: m.title,
       year: m.year,

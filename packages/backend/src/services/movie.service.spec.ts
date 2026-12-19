@@ -82,6 +82,27 @@ describe("MovieService suggestions", () => {
     await expect(service.getSuggestions("u", 10)).rejects.toThrow(ServiceUnavailableError);
   });
 
+  it("answers from the cache without waiting for a slow catalog", async () => {
+    repo.findUnswiped.mockResolvedValue(films(2));
+    catalog.popular.mockReturnValue(new Promise(() => {}));
+    await expect(service.getSuggestions("u", 10)).resolves.toHaveLength(2);
+  });
+
+  it("runs one refill at a time", async () => {
+    repo.findUnswiped.mockResolvedValue(films(2));
+    catalog.popular.mockReturnValue(new Promise(() => {}));
+    await Promise.all([service.getSuggestions("u", 10), service.getSuggestions("v", 10)]);
+    await new Promise(setImmediate);
+    expect(catalog.popular).toHaveBeenCalledTimes(1);
+  });
+
+  it("reads past pages the visitor has already swiped", async () => {
+    let page = 0;
+    catalog.popular.mockImplementation(async (n: number) => ((page = n), films(1)));
+    repo.findUnswiped.mockImplementation(async () => (page >= 6 ? films(1) : []));
+    await expect(service.getSuggestions("u", 10)).resolves.toHaveLength(1);
+  });
+
   it("returns an empty list when every film has been swiped", async () => {
     repo.findUnswiped.mockResolvedValue([]);
     catalog.popular.mockResolvedValue([]);

@@ -6,6 +6,7 @@ export function useFeed() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const swiped = useRef(new Set<string>());
+  const [saving, setSaving] = useState(0);
 
   // Keeps the card on screen and replaces what follows with fresh suggestions.
   const refresh = useCallback(async () => {
@@ -31,11 +32,21 @@ export function useFeed() {
     load();
   }, [load]);
 
+  // while a swipe is in flight an empty queue does not mean we are out of films
   async function swipe(movie: Movie, direction: Direction) {
     if (swiped.current.has(movie.id)) return;
     swiped.current.add(movie.id);
     setQueue((current) => current.filter((m) => m.id !== movie.id));
     setError("");
+    setSaving((n) => n + 1);
+    try {
+      await send(movie, direction);
+    } finally {
+      setSaving((n) => n - 1);
+    }
+  }
+
+  async function send(movie: Movie, direction: Direction) {
     try {
       await saveSwipe(movie.id, direction);
     } catch {
@@ -48,5 +59,5 @@ export function useFeed() {
     await refresh().catch((err) => setError((err as Error).message));
   }
 
-  return { movie: queue[0], loading, error, swipe, retry: load };
+  return { movie: queue[0], loading: loading || saving > 0, error, swipe, retry: load };
 }

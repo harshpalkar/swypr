@@ -9,17 +9,20 @@ const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 2
 let feed = [film("1", "First"), film("2", "Second")];
 let failSwipe = false;
 let failFeed = false;
+let hangSwipe = false;
 const calls: { url: string; init?: RequestInit }[] = [];
 
 beforeEach(() => {
   feed = [film("1", "First"), film("2", "Second")];
   failSwipe = false;
   failFeed = false;
+  hangSwipe = false;
   calls.length = 0;
   localStorage.clear();
   vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
     calls.push({ url, init });
     if (url.endsWith("/swipe")) {
+      if (hangSwipe) return new Promise<Response>(() => {});
       if (failSwipe) return new Response("{}", { status: 500 });
       feed = feed.filter((f) => !url.includes(`/${f.id}/`));
       return new Response(null, { status: 204 });
@@ -96,6 +99,26 @@ describe("App", () => {
     feed = [film("sample-1", "First")];
     render(<App />);
     await screen.findByText(/sample films/);
+  });
+
+  it("does not claim the films ran out while a swipe is still being saved", async () => {
+    feed = [film("1", "First")];
+    hangSwipe = true;
+    render(<App />);
+    await heading("First");
+    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+
+    await screen.findByText(/Finding films/);
+    expect(screen.queryByText(/seen every film/)).toBeNull();
+  });
+
+  it("can look again once the films run out", async () => {
+    feed = [];
+    render(<App />);
+    await screen.findByText(/seen every film/);
+    feed = [film("3", "Third")];
+    fireEvent.click(screen.getByRole("button", { name: "Look again" }));
+    await heading("Third");
   });
 
   it("lists liked films", async () => {

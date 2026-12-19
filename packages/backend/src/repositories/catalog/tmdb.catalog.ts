@@ -47,7 +47,9 @@ export function createTmdbCatalog(key: string, request: typeof fetch = fetch): C
       const films = await Promise.all(
         results.filter((r: any) => !r.adult).map((r: any) => details(r.id)),
       );
-      return films.filter((film): film is CatalogMovie => film !== null);
+      const found = films.filter((film): film is CatalogMovie => film !== null);
+      // every lookup failing is an outage, not the end of the list
+      return films.length > 0 && found.length === 0 ? null : found;
     } catch (err) {
       logger.warn({ err: (err as Error).message }, "TMDB list failed");
       return null;
@@ -56,7 +58,8 @@ export function createTmdbCatalog(key: string, request: typeof fetch = fetch): C
 
   return {
     sample: false,
-    popular: (page) => list(`/movie/popular?page=${page}`),
+    // TMDB serves no more than 500 pages
+    popular: async (page) => (page > 500 ? [] : list(`/movie/popular?page=${page}`)),
     similar: (movieId) => list(`/movie/${encodeURIComponent(movieId)}/recommendations`),
   };
 }
