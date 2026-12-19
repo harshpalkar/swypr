@@ -2,6 +2,7 @@ import { mockMovieService } from "../test-utils/mockServices";
 import request from "supertest";
 import app from "../../app";
 import { NotFoundError } from "../../errors";
+import { buildMovie } from "../factories/movie.factory";
 
 jest.mock("../../services/movie.service", () => ({
   MovieService: jest.fn().mockImplementation(() => mockMovieService),
@@ -14,18 +15,8 @@ describe("MovieController", () => {
     describe("GET /movies", () => {
         it('should return all movies', async () => {
             const movies = [
-                {
-                    id: "1",
-                    title: "Inception",
-                    posterUrl: "https://image.tmdb.org/t/p/w500/inception.jpg",
-                    year: 2010,
-                },
-                {
-                    id: "2",
-                    title: "Interstellar",
-                    posterUrl: "https://image.tmdb.org/t/p/w500/interstellar.jpg",
-                    year: 2014,
-                },
+                buildMovie(),
+                buildMovie({ id: "2", title: "Interstellar", year: 2014 }),
             ];
             mockMovieService.getAllMovies.mockReturnValue(movies);
             const response = await request(app).get("/movies");
@@ -43,12 +34,7 @@ describe("MovieController", () => {
 
     describe("GET /movies/:id", () => {
         it('should return a movie by id', async () => {
-            const movie = {
-                id: "1",
-                title: "Inception",
-                posterUrl: "https://image.tmdb.org/t/p/w500/inception.jpg",
-                year: 2010,
-            };
+            const movie = buildMovie();
             mockMovieService.getMovieById.mockReturnValue(movie);
             const response = await request(app).get("/movies/1");
             expect(response.status).toBe(200);

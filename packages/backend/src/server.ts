@@ -1,8 +1,7 @@
-import process = require('process');
-import app = require('./app');
-import {env} from './config/env';
-const PORT = process.env.PORT || 4000;
+import app = require("./app");
+import { env } from "./config/env";
+import logger = require("./utils/logger");
 
 app.listen(env.PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
-})
+  logger.info(`Server is running on port ${env.PORT}`);
+});

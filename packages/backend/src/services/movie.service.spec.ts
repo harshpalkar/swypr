@@ -1,6 +1,6 @@
 import { MovieService } from "./movie.service";
 import { NotFoundError } from "../errors";
-import { Movie } from "../types/movie";
+import { buildMovie } from "../tests/factories/movie.factory";
 
 describe("MovieService", () => {
   let repo: {
@@ -10,12 +10,7 @@ describe("MovieService", () => {
   };
 
   let service: MovieService;
-  let mockMovie: Movie = {
-    id: "1",
-    title: "Inception",
-    posterUrl: "https://image.tmdb.org/t/p/w500/inception.jpg",
-    year: 2010,
-  };
+  let mockMovie = buildMovie();
 
   beforeEach(() => {
     repo = {
