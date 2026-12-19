@@ -1,0 +1,25 @@
+import request from "supertest";
+import app from "../../app";
+import logger = require("../../utils/logger");
+
+// Request logging is off under NODE_ENV=test, so turn it on and collect the lines.
+jest.mock("../../utils/logger", () => {
+  process.env.NODE_ENV = "development";
+  const lines: string[] = [];
+  const pino = jest.requireActual("pino");
+  return Object.assign(pino({}, { write: (line: string) => lines.push(line) }), {
+    lines,
+  });
+});
+
+describe("request logging", () => {
+  it("logs a request the body parser rejects", async () => {
+    await request(app)
+      .post("/movies/1/swipe")
+      .set("Content-Type", "application/json")
+      .send("{bad");
+
+    const { lines } = logger as unknown as { lines: string[] };
+    expect(lines.join("")).toContain('"statusCode":400');
+  });
+});

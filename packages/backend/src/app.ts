@@ -10,8 +10,9 @@ const app = express();
 
 // global middlewares
 app.use(cors());
-app.use(express.json());
+// before the body parser, so requests it rejects are still logged
 app.use(requestLogger);
+app.use(express.json());
 
 // routes
 app.use("/", routes);
