@@ -5,14 +5,25 @@ import notFoundMiddleware = require("./middlewares/notFound.middleware");
 import errorMiddleware = require("./middlewares/error.middleware");
 import swaggerUi = require("swagger-ui-express");
 import { openApiDocument } from "./docs/openapi";
+import { createRateLimit } from "./middlewares/rateLimit.middleware";
 import requestLogger = require("./middlewares/requestLogger.middleware");
 const app = express();
+
+if (process.env.NODE_ENV === "production") {
+  // one proxy in front when hosted, so the visitor's own address is limited
+  app.set("trust proxy", 1);
+}
 
 // global middlewares
 app.use(cors());
 // before the body parser, so requests it rejects are still logged
 app.use(requestLogger);
 app.use(express.json());
+
+// generous for a person swiping, tight for a script
+if (process.env.NODE_ENV !== "test") {
+  app.use(["/movies", "/likes"], createRateLimit(900));
+}
 
 // routes
 app.use("/", routes);

@@ -1,6 +1,7 @@
 import { NotFoundError, ServiceUnavailableError } from "../errors";
 import { Direction, Movie, Swipe } from "../types/movie";
 import movieRepository from "../repositories/movie.repository";
+import { rank } from "./recommendation";
 import swipeRepository from "../repositories/swipe.repository";
 import { catalog as defaultCatalog, CatalogSource } from "../repositories/catalog";
 
@@ -33,7 +34,7 @@ export class MovieService {
         throw new ServiceUnavailableError("Films are unavailable right now. Try again soon.");
       }
     }
-    return candidates.slice(0, limit).map(withoutPopularity);
+    return rank(candidates, history, limit).map(withoutPopularity);
   }
 
   // false when the catalog could not be reached
