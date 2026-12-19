@@ -1,7 +1,10 @@
 import request from "supertest";
 import app from "../../app";
 
-const swipe = () => request(app).post("/movies/1/swipe");
+const swipe = () =>
+  request(app)
+    .post("/movies/1/swipe")
+    .set("X-Swypr-Id", "11111111-1111-4111-8111-111111111111");
 
 describe("error statuses", () => {
   it.each([

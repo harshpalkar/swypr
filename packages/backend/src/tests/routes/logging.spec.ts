@@ -22,4 +22,11 @@ describe("request logging", () => {
     const { lines } = logger as unknown as { lines: string[] };
     expect(lines.join("")).toContain('"statusCode":400');
   });
+
+  it("keeps the visitor id out of the log", async () => {
+    await request(app).get("/nope").set("X-Swypr-Id", "secret-visitor-id");
+
+    const { lines } = logger as unknown as { lines: string[] };
+    expect(lines.join("")).not.toContain("secret-visitor-id");
+  });
 });

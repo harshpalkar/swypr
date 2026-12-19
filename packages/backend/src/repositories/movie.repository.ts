@@ -1,27 +1,46 @@
-import { Movie } from "../types/movie";
-const movies: Movie[] = [];
+import { dataSource } from "../db";
+import { MovieEntity } from "../db/entities";
+import { CatalogMovie } from "../types/movie";
+import { toMovie } from "./mappers";
+
+const movies = () => dataSource.getRepository(MovieEntity);
+
 class MovieRepository {
-  findAll(): Movie[] {
-    return movies;
+  async findById(id: string): Promise<CatalogMovie | undefined> {
+    const row = await movies().findOneBy({ id });
+    return row ? toMovie(row) : undefined;
   }
 
-  findById(id: string): Movie | undefined {
-    return movies.find((m) => m.id === id);
+  async upsertMany(list: CatalogMovie[]): Promise<void> {
+    if (list.length === 0) return;
+    const rows = list.map((m) => ({
+      id: m.id,
+      title: m.title,
+      year: m.year,
+      posterUrl: m.posterUrl,
+      description: m.description ?? null,
+      genres: m.genres ?? [],
+      director: m.director ?? null,
+      cast: m.cast ?? [],
+      popularity: m.popularity,
+    }));
+    await movies().upsert(rows, ["id"]);
   }
 
-  create(movie: Movie): Movie {
-    movies.push(movie);
-    return movie;
-  }
-
-  deleteById(id: string): boolean {
-    const index = movies.findIndex((m) => m.id === id);
-    if (index === -1) {
-      return false;
-    }
-    movies.splice(index, 1);
-    return true;
+  // Sample films are only offered when there is no real catalog.
+  async findUnswiped(userId: string, sample: boolean): Promise<CatalogMovie[]> {
+    const rows = await movies()
+      .createQueryBuilder("m")
+      .where(`m.id ${sample ? "LIKE" : "NOT LIKE"} 'sample-%'`)
+      .andWhere(
+        "NOT EXISTS (SELECT 1 FROM swipe s WHERE s.movie_id = m.id AND s.user_id = :userId)",
+        { userId },
+      )
+      .orderBy("m.popularity", "DESC")
+      .addOrderBy("m.id", "ASC")
+      .getMany();
+    return rows.map(toMovie);
   }
 }
 
-export = new MovieRepository();
+export default new MovieRepository();

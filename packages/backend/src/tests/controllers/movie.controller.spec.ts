@@ -18,15 +18,15 @@ describe("MovieController", () => {
                 buildMovie(),
                 buildMovie({ id: "2", title: "Interstellar", year: 2014 }),
             ];
-            mockMovieService.getAllMovies.mockReturnValue(movies);
-            const response = await request(app).get("/movies");
+            mockMovieService.getSuggestions.mockResolvedValue(movies);
+            const response = await request(app).get("/movies").set("X-Swypr-Id", "11111111-1111-4111-8111-111111111111");
             expect(response.status).toBe(200);
             expect(response.body).toEqual({ data: movies });
         })
 
         it('should return empty array when no movies are available', async () => {
-            mockMovieService.getAllMovies.mockReturnValue([]);
-            const response = await request(app).get("/movies");
+            mockMovieService.getSuggestions.mockResolvedValue([]);
+            const response = await request(app).get("/movies").set("X-Swypr-Id", "11111111-1111-4111-8111-111111111111");
             expect(response.status).toBe(200);
             expect(response.body).toEqual({ data: [] });
         })
@@ -35,7 +35,7 @@ describe("MovieController", () => {
     describe("GET /movies/:id", () => {
         it('should return a movie by id', async () => {
             const movie = buildMovie();
-            mockMovieService.getMovieById.mockReturnValue(movie);
+            mockMovieService.getMovieById.mockResolvedValue(movie);
             const response = await request(app).get("/movies/1");
             expect(response.status).toBe(200);
             expect(response.body).toEqual({ data: movie });

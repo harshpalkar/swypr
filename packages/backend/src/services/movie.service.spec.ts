@@ -2,89 +2,41 @@ import { MovieService } from "./movie.service";
 import { NotFoundError } from "../errors";
 import { buildMovie } from "../tests/factories/movie.factory";
 
-describe("MovieService", () => {
-  let repo: {
-    findAll: jest.Mock;
-    findById: jest.Mock;
-    deleteById: jest.Mock;
-  };
+const USER = "user";
+const stored = (id: string) => ({ ...buildMovie({ id }), popularity: 1 });
 
+describe("MovieService", () => {
+  let repo: { findById: jest.Mock; findUnswiped: jest.Mock; upsertMany: jest.Mock };
+  let swipes: { upsert: jest.Mock; findByUser: jest.Mock };
   let service: MovieService;
-  let mockMovie = buildMovie();
 
   beforeEach(() => {
-    repo = {
-      findAll: jest.fn(),
-      findById: jest.fn(),
-      deleteById: jest.fn(),
-    };
-    service = new MovieService(repo as any);
+    repo = { findById: jest.fn(), findUnswiped: jest.fn(), upsertMany: jest.fn() };
+    swipes = { upsert: jest.fn(), findByUser: jest.fn().mockResolvedValue([]) };
+    service = new MovieService(repo as any, swipes as any);
   });
 
-  describe("getAllMovies", () => {
-    it("returns all the movies from repository", () => {
-      repo.findAll.mockReturnValue([mockMovie]);
-
-      const result = service.getAllMovies();
-      expect(result).toEqual([mockMovie]);
-      expect(repo.findAll).toHaveBeenCalledTimes(1);
-    });
-  });
-  describe("getMovieById", () => {
-    it("returns movie when it exists", () => {
-      repo.findById.mockReturnValue(mockMovie);
-
-      const result = service.getMovieById("1");
-
-      expect(result).toEqual(mockMovie);
-      expect(repo.findById).toHaveBeenCalledWith("1");
-    });
-
-    it("throws NotFoundError when movie does not exist", () => {
-      repo.findById.mockReturnValue(undefined);
-
-      expect(() => service.getMovieById("999")).toThrow(NotFoundError);
-
-      expect(repo.findById).toHaveBeenCalledWith("999");
-    });
+  it("returns a movie without its internal popularity", async () => {
+    repo.findById.mockResolvedValue(stored("1"));
+    await expect(service.getMovieById("1")).resolves.toEqual(buildMovie({ id: "1" }));
   });
 
-  describe("deleteMovie", () => {
-    it("deletes movie successfully", () => {
-      repo.deleteById.mockReturnValue(true);
-
-      expect(() => service.deleteMovie("1")).not.toThrow();
-      expect(repo.deleteById).toHaveBeenCalledWith("1");
-    });
-
-    it("throws NotFoundError when movie does not exist", () => {
-      repo.deleteById.mockReturnValue(false);
-
-      expect(() => service.deleteMovie("999")).toThrow(NotFoundError);
-
-      expect(repo.deleteById).toHaveBeenCalledWith("999");
-    });
+  it("throws NotFoundError for an unknown movie", async () => {
+    repo.findById.mockResolvedValue(undefined);
+    await expect(service.getMovieById("999")).rejects.toThrow(NotFoundError);
   });
 
-  describe("swipeMovie", () => {
-    it("throws NotFoundError when movie does not exist", () => {
-      repo.findById.mockReturnValue(undefined);
+  it("does not save a swipe on an unknown movie", async () => {
+    repo.findById.mockResolvedValue(undefined);
+    await expect(
+      service.swipeMovie({ userId: USER, movieId: "999", direction: "left" }),
+    ).rejects.toThrow(NotFoundError);
+    expect(swipes.upsert).not.toHaveBeenCalled();
+  });
 
-      expect(() =>
-        service.swipeMovie({ movieId: "999", direction: "left" }),
-      ).toThrow(NotFoundError);
-
-      expect(repo.findById).toHaveBeenCalledWith("999");
-    });
-
-    it("does not throw when movie exists and direction is left", () => {
-      repo.findById.mockReturnValue(mockMovie);
-
-      expect(() =>
-        service.swipeMovie({ movieId: "1", direction: "left" }),
-      ).not.toThrow();
-
-      expect(repo.findById).toHaveBeenCalledWith("1");
-    });
+  it("saves a swipe", async () => {
+    repo.findById.mockResolvedValue(stored("1"));
+    await service.swipeMovie({ userId: USER, movieId: "1", direction: "right" });
+    expect(swipes.upsert).toHaveBeenCalledWith(USER, "1", "right");
   });
 });

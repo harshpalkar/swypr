@@ -1,7 +1,8 @@
 import request from "supertest";
 import app from "../../app";
 import { openApiDocument } from "../../docs/openapi";
-import movieRepository = require("../../repositories/movie.repository");
+import movieRepository from "../../repositories/movie.repository";
+import { useDatabase } from "../test-utils/db";
 import { buildMovie } from "../factories/movie.factory";
 
 const OpenAPIResponseValidator =
@@ -27,22 +28,23 @@ const expectContract = (
   expect(validate(path, method, status, body)).toBeUndefined();
 };
 
+const ME = "11111111-1111-4111-8111-111111111111";
+
 describe("OpenAPI contract", () => {
-  beforeEach(() => {
-    movieRepository.deleteById("1");
-    movieRepository.deleteById("2");
-    movieRepository.create(buildMovie({ id: "1" }));
+  useDatabase();
+  beforeEach(async () => {
+    await movieRepository.upsertMany([{ ...buildMovie({ id: "sample-1" }), popularity: 1 }]);
   });
 
   it("validates GET /movies response", async () => {
-    const response = await request(app).get("/movies");
+    const response = await request(app).get("/movies").set("X-Swypr-Id", ME);
 
     expect(response.status).toBe(200);
     expectContract("/movies", "get", response.status, response.body);
   });
 
   it("validates GET /movies/:id response", async () => {
-    const response = await request(app).get("/movies/1");
+    const response = await request(app).get("/movies/sample-1");
 
     expect(response.status).toBe(200);
     expectContract("/movies/{id}", "get", response.status, response.body);
@@ -50,7 +52,8 @@ describe("OpenAPI contract", () => {
 
   it("validates POST /movies/:id/swipe response", async () => {
     const response = await request(app)
-      .post("/movies/1/swipe")
+      .post("/movies/sample-1/swipe")
+      .set("X-Swypr-Id", ME)
       .send({ direction: "left" });
 
     expect(response.status).toBe(204);
@@ -68,5 +71,16 @@ describe("OpenAPI contract", () => {
     expect(
       validate("/movies/{id}", "get", 200, { data: { id: 1 } }),
     ).toBeDefined();
+  });
+
+  it("validates GET /likes response", async () => {
+    await request(app)
+      .post("/movies/sample-1/swipe")
+      .set("X-Swypr-Id", ME)
+      .send({ direction: "right" });
+    const response = await request(app).get("/likes").set("X-Swypr-Id", ME);
+
+    expect(response.body.data).toHaveLength(1);
+    expectContract("/likes", "get", response.status, response.body);
   });
 });

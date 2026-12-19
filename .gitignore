@@ -31,3 +31,6 @@ coverage/
 
 # Optional cache
 .cache/
+
+# Local database
+.data/

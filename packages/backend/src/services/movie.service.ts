@@ -1,60 +1,47 @@
 import { NotFoundError } from "../errors";
-import { Movie } from "../types/movie";
+import { Direction, Movie } from "../types/movie";
 import movieRepository from "../repositories/movie.repository";
-const movies: Movie[] = [
-  {
-    id: "1",
-    title: "Inception",
-    posterUrl: "https://image.tmdb.org/t/p/w500/inception.jpg",
-    year: 2010,
-  },
-  {
-    id: "2",
-    title: "Interstellar",
-    posterUrl: "https://image.tmdb.org/t/p/w500/interstellar.jpg",
-    year: 2014,
-  },
-];
-
-type GetAllInput = {
-  limit?: number;
-};
+import swipeRepository from "../repositories/swipe.repository";
 
 type SwipeInput = {
+  userId: string;
   movieId: string;
-  direction: "left" | "right";
+  direction: Direction;
 };
 
 export class MovieService {
-  constructor(private readonly repo = movieRepository) {}
+  constructor(
+    private readonly repo = movieRepository,
+    private readonly swipes = swipeRepository,
+  ) {}
 
-  getAllMovies(): Movie[] {
-    return this.repo.findAll();
+  async getSuggestions(userId: string, limit: number): Promise<Movie[]> {
+    const candidates = await this.repo.findUnswiped(userId, true);
+    return candidates.slice(0, limit).map(withoutPopularity);
   }
 
-  getMovieById(id: string): Movie | any {
-    const movie = this.repo.findById(id);
+  async getMovieById(id: string): Promise<Movie> {
+    const movie = await this.repo.findById(id);
     if (!movie) {
       throw new NotFoundError("Movie not found");
     }
-    return movie;
+    return withoutPopularity(movie);
   }
 
-  deleteMovie(id: string): void {
-    const deleted = this.repo.deleteById(id);
-
-    if (!deleted) {
-      throw new NotFoundError(`Movie with id ${id} not found`);
-    }
+  async getLikes(userId: string): Promise<Movie[]> {
+    const history = await this.swipes.findByUser(userId);
+    return history
+      .filter((swipe) => swipe.direction === "right")
+      .map((swipe) => withoutPopularity(swipe.movie));
   }
 
-  swipeMovie(input: SwipeInput) {
-    const movie = this.repo.findById(input.movieId);
-    if (!movie) {
-      throw new NotFoundError("Movie not found");
-    }
-    if (input.direction === "right") {
-      // code will be written later
-    }
+  async swipeMovie({ userId, movieId, direction }: SwipeInput): Promise<void> {
+    await this.getMovieById(movieId);
+    await this.swipes.upsert(userId, movieId, direction);
   }
+}
+
+// popularity orders the cache; it is not part of the API
+function withoutPopularity<T extends Movie & { popularity?: number }>({ popularity, ...movie }: T) {
+  return movie;
 }

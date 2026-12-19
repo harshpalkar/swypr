@@ -14,6 +14,8 @@ extendZodWithOpenApi(z);
 
 const registry = new OpenAPIRegistry();
 
+const visitorHeaders = z.object({ "X-Swypr-Id": z.uuid() });
+
 const errorResponseSchema = z.object({
   status: z.literal("error"),
   message: z.string(),
@@ -26,6 +28,9 @@ const movieSchema = z.object({
   year: z.number(),
   description: z.string().optional(),
   imdbRating: z.string().optional(),
+  genres: z.array(z.string()).optional(),
+  director: z.string().optional(),
+  cast: z.array(z.string()).optional(),
 });
 
 const movieListResponseSchema = z.object({
@@ -65,11 +70,12 @@ registry.registerPath({
   method: "get",
   path: "/movies",
   request: {
+    headers: visitorHeaders,
     query: movieListQuerySchema,
   },
   responses: {
     200: {
-      description: "List all movies",
+      description: "Unswiped films for this visitor",
       content: {
         "application/json": {
           schema: movieListResponseSchema,
@@ -125,6 +131,7 @@ registry.registerPath({
   method: "post",
   path: "/movies/{id}/swipe",
   request: {
+    headers: visitorHeaders,
     params: movieIdParamsSchema,
     body: {
       content: {
@@ -153,6 +160,22 @@ registry.registerPath({
           schema: errorResponseSchema,
         },
       },
+    },
+  },
+});
+
+registry.registerPath({
+  method: "get",
+  path: "/likes",
+  request: { headers: visitorHeaders },
+  responses: {
+    200: {
+      description: "Films this visitor liked, newest first",
+      content: { "application/json": { schema: movieListResponseSchema } },
+    },
+    400: {
+      description: "Missing visitor id",
+      content: { "application/json": { schema: errorResponseSchema } },
     },
   },
 });
