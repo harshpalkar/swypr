@@ -1,0 +1,107 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { App } from "./App";
+
+const film = (id: string, title: string) => ({ id, title, year: 2000, posterUrl: "", genres: ["Drama"] });
+const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
+
+let feed = [film("1", "First"), film("2", "Second")];
+let failSwipe = false;
+let failFeed = false;
+const calls: { url: string; init?: RequestInit }[] = [];
+
+beforeEach(() => {
+  feed = [film("1", "First"), film("2", "Second")];
+  failSwipe = false;
+  failFeed = false;
+  calls.length = 0;
+  localStorage.clear();
+  vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+    calls.push({ url, init });
+    if (url.endsWith("/swipe")) {
+      if (failSwipe) return new Response("{}", { status: 500 });
+      feed = feed.filter((f) => !url.includes(`/${f.id}/`));
+      return new Response(null, { status: 204 });
+    }
+    if (url.startsWith("/likes")) return ok([film("9", "Loved One")]);
+    if (failFeed) return new Response(JSON.stringify({ message: "Films are unavailable" }), { status: 503 });
+    return ok(feed);
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const heading = (name: string) => screen.findByRole("heading", { name });
+const header = (i: number) => (calls[i].init?.headers as Record<string, string>)["X-Swypr-Id"];
+
+describe("App", () => {
+  it("shows the first film and keeps one visitor id", async () => {
+    render(<App />);
+    await heading("First");
+    cleanup();
+    render(<App />);
+    await heading("First");
+    expect(header(0)).toMatch(/^[0-9a-f-]{36}$/);
+    expect(header(1)).toBe(header(0));
+  });
+
+  it("saves a like and moves to the next film", async () => {
+    render(<App />);
+    await heading("First");
+    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+
+    await heading("Second");
+    const post = calls.find((c) => c.url === "/movies/1/swipe");
+    expect(post?.init?.body).toBe('{"direction":"right"}');
+  });
+
+  it("skips with the left arrow key", async () => {
+    render(<App />);
+    await heading("First");
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+
+    await heading("Second");
+    expect(calls.find((c) => c.url === "/movies/1/swipe")?.init?.body).toBe('{"direction":"left"}');
+  });
+
+  it("brings the film back when the swipe cannot be saved", async () => {
+    failSwipe = true;
+    render(<App />);
+    await heading("First");
+    fireEvent.click(screen.getByRole("button", { name: "Like" }));
+
+    await screen.findByRole("alert");
+    await heading("First");
+  });
+
+  it("explains a failed load and retries", async () => {
+    failFeed = true;
+    render(<App />);
+    await screen.findByText("Films are unavailable");
+    failFeed = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    await heading("First");
+  });
+
+  it("says when there is nothing left", async () => {
+    feed = [];
+    render(<App />);
+    await screen.findByText(/seen every film/);
+  });
+
+  it("says when the films are samples", async () => {
+    feed = [film("sample-1", "First")];
+    render(<App />);
+    await screen.findByText(/sample films/);
+  });
+
+  it("lists liked films", async () => {
+    render(<App />);
+    await heading("First");
+    fireEvent.click(screen.getByRole("button", { name: "Liked" }));
+    await waitFor(() => expect(screen.getByRole("heading", { name: "Loved One" })).toBeTruthy());
+  });
+});

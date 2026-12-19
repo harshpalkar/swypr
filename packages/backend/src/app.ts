@@ -1,4 +1,5 @@
 import express = require("express");
+import path = require("path");
 import cors = require("cors");
 import routes = require("./routes");
 import notFoundMiddleware = require("./middlewares/notFound.middleware");
@@ -8,6 +9,9 @@ import { openApiDocument } from "./docs/openapi";
 import { createRateLimit } from "./middlewares/rateLimit.middleware";
 import requestLogger = require("./middlewares/requestLogger.middleware");
 const app = express();
+
+// the built web page, when there is one; same path from src/ and dist/
+const webDir = path.resolve(__dirname, "../../frontend/dist");
 
 if (process.env.NODE_ENV === "production") {
   // one proxy in front when hosted, so the visitor's own address is limited
@@ -19,6 +23,7 @@ app.use(cors());
 // before the body parser, so requests it rejects are still logged
 app.use(requestLogger);
 app.use(express.json());
+app.use(express.static(webDir));
 
 // generous for a person swiping, tight for a script
 if (process.env.NODE_ENV !== "test") {

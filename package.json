@@ -7,6 +7,8 @@
   "scripts": {
     "dev:backend": "npm --workspace backend run dev",
     "build:backend": "npm --workspace backend run build",
-    "test": "npm --workspace backend test"
+    "test": "npm --workspace backend test && npm --workspace frontend test",
+    "build": "npm --workspace frontend run build && npm --workspace backend run build",
+    "local": "npm run build && mkdir -p packages/backend/.data && pglite-server --db=packages/backend/.data/db -p 5433 -m 10 --include-database-url -r \"npm --workspace backend start\""
   }
 }

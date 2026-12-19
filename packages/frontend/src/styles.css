@@ -1,0 +1,53 @@
+:root {
+  --ground: #1d2766;
+  --ink: #f6f6f1;
+  --quiet: #b9bfe6;
+  --like: #3ddc84;
+  --skip: #ff7a70;
+  font-family: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--ground);
+}
+* { box-sizing: border-box; margin: 0; }
+body { overflow-x: hidden; }
+#root { max-width: 26rem; margin: 0 auto; padding: 1rem 1.25rem 2rem; min-height: 100dvh; display: flex; flex-direction: column; gap: 1.25rem; }
+header { display: flex; justify-content: space-between; align-items: center; }
+h1 { font-size: 1.75rem; font-weight: 800; font-stretch: 75%; letter-spacing: -0.01em; }
+button { font: inherit; font-weight: 600; color: inherit; background: none; border: 2px solid var(--quiet); border-radius: 999px; padding: 0.55rem 1.25rem; cursor: pointer; }
+button:focus-visible { outline: 3px solid #ffd23f; outline-offset: 3px; }
+nav { display: flex; gap: 0.25rem; }
+nav button { border-color: transparent; padding: 0.35rem 0.9rem; }
+nav button[aria-current] { background: var(--ink); color: var(--ground); }
+main { flex: 1; }
+
+/* leave room for the buttons and description on short screens */
+.card { width: min(100%, max(15rem, calc((100dvh - 17rem) * 2 / 3))); margin-inline: auto; position: relative; touch-action: pan-y; cursor: grab; user-select: none; transition: transform 0.25s ease-out; animation: arrive 0.25s ease-out; }
+.card.dragging { cursor: grabbing; transition: none; }
+@keyframes arrive { from { opacity: 0; scale: 0.96; } }
+.poster { position: relative; container-type: inline-size; aspect-ratio: 2 / 3; overflow: hidden; border-radius: 0.5rem; }
+.poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.poster-shape { position: absolute; width: 90cqw; aspect-ratio: 1; border-radius: 50%; background: rgb(255 255 255 / 0.2); top: -18cqw; right: -30cqw; }
+.poster-type { position: absolute; inset: auto 0 0; padding: 6cqw; }
+.poster img ~ .poster-type { background: linear-gradient(transparent, rgb(0 0 0 / 0.85)); padding-top: 25cqw; }
+.poster h2 { font-size: 17cqw; font-weight: 800; font-stretch: 75%; line-height: 0.92; text-wrap: balance; overflow-wrap: break-word; }
+.poster p { font-size: max(0.75rem, 4.8cqw); margin-top: 2.5cqw; }
+.stamp { position: absolute; top: 1.5rem; font-size: 2rem; font-weight: 800; padding: 0.1rem 1rem; border-radius: 0.5rem; color: var(--ground); }
+.stamp.like { left: 1.25rem; background: var(--like); rotate: -10deg; }
+.stamp.skip { right: 1.25rem; background: var(--skip); rotate: 10deg; }
+
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin: 1.25rem 0; }
+.actions button { border: 0; padding: 0.9rem; font-size: 1.125rem; color: var(--ground); }
+.actions .skip { background: var(--skip); }
+.actions .like { background: var(--like); }
+.sample { margin-top: 1rem; }
+.genres { color: var(--quiet); font-size: 0.9rem; }
+.about { margin-top: 0.4rem; line-height: 1.5; }
+[role="alert"] { margin-bottom: 0.75rem; color: #ffd23f; }
+.note { padding-top: 3rem; line-height: 1.5; font-size: 1.125rem; }
+.note button { margin-top: 0.5rem; }
+.liked { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+footer { font-size: 0.75rem; color: var(--quiet); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card { transition: none; animation: none; }
+}
