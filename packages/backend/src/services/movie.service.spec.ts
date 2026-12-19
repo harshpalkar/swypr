@@ -1,5 +1,5 @@
 import { MovieService } from "./movie.service";
-import { NotFoundError } from "../errors";
+import { NotFoundError, ServiceUnavailableError } from "../errors";
 import { buildMovie } from "../tests/factories/movie.factory";
 
 const USER = "user";
@@ -38,5 +38,53 @@ describe("MovieService", () => {
     repo.findById.mockResolvedValue(stored("1"));
     await service.swipeMovie({ userId: USER, movieId: "1", direction: "right" });
     expect(swipes.upsert).toHaveBeenCalledWith(USER, "1", "right");
+  });
+});
+
+describe("MovieService suggestions", () => {
+  let repo: { findUnswiped: jest.Mock; upsertMany: jest.Mock };
+  let swipes: { findByUser: jest.Mock };
+  let catalog: { sample: boolean; popular: jest.Mock; similar: jest.Mock };
+  let service: MovieService;
+  const films = (n: number) => Array.from({ length: n }, (_, i) => stored(String(i)));
+
+  beforeEach(() => {
+    repo = { findUnswiped: jest.fn(), upsertMany: jest.fn() };
+    swipes = { findByUser: jest.fn().mockResolvedValue([]) };
+    catalog = { sample: false, popular: jest.fn(), similar: jest.fn().mockResolvedValue([]) };
+    service = new MovieService(repo as any, swipes as any, catalog);
+  });
+
+  it("fetches the next popular page when fewer than 10 films remain", async () => {
+    repo.findUnswiped.mockResolvedValueOnce([]).mockResolvedValue(films(12));
+    catalog.popular.mockResolvedValue(films(12));
+
+    await expect(service.getSuggestions("u", 3)).resolves.toHaveLength(3);
+    expect(catalog.popular).toHaveBeenCalledWith(1);
+    expect(repo.upsertMany).toHaveBeenCalledWith(films(12));
+  });
+
+  it("does not call the catalog while enough films remain", async () => {
+    repo.findUnswiped.mockResolvedValue(films(10));
+    await service.getSuggestions("u", 3);
+    expect(catalog.popular).not.toHaveBeenCalled();
+  });
+
+  it("serves cached films when the catalog is unreachable", async () => {
+    repo.findUnswiped.mockResolvedValue(films(2));
+    catalog.popular.mockResolvedValue(null);
+    await expect(service.getSuggestions("u", 10)).resolves.toHaveLength(2);
+  });
+
+  it("answers 503 when unreachable with nothing cached", async () => {
+    repo.findUnswiped.mockResolvedValue([]);
+    catalog.popular.mockResolvedValue(null);
+    await expect(service.getSuggestions("u", 10)).rejects.toThrow(ServiceUnavailableError);
+  });
+
+  it("returns an empty list when every film has been swiped", async () => {
+    repo.findUnswiped.mockResolvedValue([]);
+    catalog.popular.mockResolvedValue([]);
+    await expect(service.getSuggestions("u", 10)).resolves.toEqual([]);
   });
 });

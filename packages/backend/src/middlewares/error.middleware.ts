@@ -1,5 +1,10 @@
 import { Request, Response, NextFunction } from "express";
-import { BadRequestError, BaseError, NotFoundError } from "../errors";
+import {
+  BadRequestError,
+  BaseError,
+  NotFoundError,
+  ServiceUnavailableError,
+} from "../errors";
 import logger = require("../utils/logger");
 import { ZodError } from "zod";
 
@@ -23,6 +28,8 @@ function errorMiddleware(
       statusCode = 404;
     } else if (err instanceof BadRequestError) {
       statusCode = 400;
+    } else if (err instanceof ServiceUnavailableError) {
+      statusCode = 503;
     }
     message = err.message;
   } else if (isClientError(err)) {

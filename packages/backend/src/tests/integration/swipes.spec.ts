@@ -29,8 +29,8 @@ describe("swiping", () => {
 
   it("does not show a swiped film again, but still shows it to others", async () => {
     expect((await swipe("sample-1", "left")).status).toBe(204);
-    expect(ids(await feed())).toEqual(["sample-2", "sample-3"]);
-    expect(ids(await feed(FRIEND))).toEqual(["sample-1", "sample-2", "sample-3"]);
+    expect(ids(await feed(ME, "?limit=2"))).toEqual(["sample-2", "sample-3"]);
+    expect(ids(await feed(FRIEND, "?limit=3"))).toEqual(["sample-1", "sample-2", "sample-3"]);
   });
 
   it("lists liked films, newest first", async () => {
