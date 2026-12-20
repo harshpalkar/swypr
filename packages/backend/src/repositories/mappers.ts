@@ -11,4 +11,8 @@ export const toMovie = (row: MovieRow): CatalogMovie => ({
   popularity: row.popularity,
   ...(row.description ? { description: row.description } : {}),
   ...(row.director ? { director: row.director } : {}),
+  ...(row.rating ? { rating: row.rating } : {}),
+  ...(row.votes ? { votes: row.votes } : {}),
+  ...(row.runtime ? { runtime: row.runtime } : {}),
+  ...(row.tagline ? { tagline: row.tagline } : {}),
 });

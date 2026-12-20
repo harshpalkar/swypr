@@ -10,6 +10,10 @@ export interface MovieRow {
   director: string | null;
   cast: string[];
   popularity: number;
+  rating: number | null;
+  votes: number | null;
+  runtime: number | null;
+  tagline: string | null;
 }
 
 export interface SwipeRow {
@@ -32,6 +36,10 @@ export const MovieEntity = new EntitySchema<MovieRow>({
     director: { type: "text", nullable: true },
     cast: { type: "jsonb", name: "top_cast" },
     popularity: { type: "double precision" },
+    rating: { type: "double precision", nullable: true },
+    votes: { type: "int", nullable: true },
+    runtime: { type: "int", nullable: true },
+    tagline: { type: "text", nullable: true },
   },
 });
 

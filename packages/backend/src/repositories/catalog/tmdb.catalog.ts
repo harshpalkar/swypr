@@ -34,6 +34,10 @@ export function createTmdbCatalog(key: string, request: typeof fetch = fetch): C
         ...(director ? { director } : {}),
         cast: (film.credits?.cast ?? []).slice(0, 3).map((p: any) => p.name),
         popularity: film.popularity ?? 0,
+        // an average with no votes behind it is not a rating
+        ...(film.vote_count ? { rating: Math.round(film.vote_average * 10) / 10, votes: film.vote_count } : {}),
+        ...(film.runtime ? { runtime: film.runtime } : {}),
+        ...(film.tagline ? { tagline: film.tagline } : {}),
       };
     } catch (err) {
       logger.warn({ err: (err as Error).message, movieId: id }, "TMDB details failed");

@@ -1,6 +1,7 @@
 import request from "supertest";
 import app from "../../app";
 import movieRepository from "../../repositories/movie.repository";
+import { MovieService } from "../../services/movie.service";
 import { useDatabase } from "../test-utils/db";
 import { buildMovie } from "../factories/movie.factory";
 
@@ -54,6 +55,18 @@ describe("swiping", () => {
   it("survives the same film twice in one page", async () => {
     const film = { ...buildMovie({ id: "sample-9" }), popularity: 1 };
     await expect(movieRepository.upsertMany([film, film])).resolves.toBeUndefined();
+  });
+
+  it("serves the film's rating, running time, tagline and cast", async () => {
+    const details = { rating: 7.8, votes: 1200, runtime: 148, tagline: "A line", cast: ["A", "B"] };
+    await movieRepository.upsertMany([{ ...buildMovie({ id: "sample-9", ...details }), popularity: 99 }]);
+    expect((await feed()).body.data[0]).toMatchObject(details);
+  });
+
+  it("brings cached sample films up to date at startup", async () => {
+    await movieRepository.upsertMany([{ ...buildMovie({ id: "sample-1" }), popularity: 1 }]);
+    await new MovieService().prepare();
+    expect((await request(app).get("/movies/sample-1")).body.data.runtime).toBe(148);
   });
 
   it("honours limit", async () => {

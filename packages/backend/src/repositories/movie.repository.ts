@@ -25,6 +25,10 @@ class MovieRepository {
       director: m.director ?? null,
       cast: m.cast ?? [],
       popularity: m.popularity,
+      rating: m.rating ?? null,
+      votes: m.votes ?? null,
+      runtime: m.runtime ?? null,
+      tagline: m.tagline ?? null,
     }));
     await movies().upsert(rows, ["id"]);
   }

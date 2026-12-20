@@ -5,6 +5,11 @@ export interface Movie {
   year: number;
   description?: string;
   imdbRating?: string;
+  // TMDB's average out of 10, and how many people voted
+  rating?: number;
+  votes?: number;
+  runtime?: number;
+  tagline?: string;
   genres?: string[];
   director?: string;
   cast?: string[];

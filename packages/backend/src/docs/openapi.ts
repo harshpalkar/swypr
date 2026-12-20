@@ -31,6 +31,10 @@ const movieSchema = z.object({
   genres: z.array(z.string()).optional(),
   director: z.string().optional(),
   cast: z.array(z.string()).optional(),
+  rating: z.number().optional(),
+  votes: z.number().optional(),
+  runtime: z.number().optional(),
+  tagline: z.string().optional(),
 });
 
 const movieListResponseSchema = z.object({

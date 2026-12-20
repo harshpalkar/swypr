@@ -29,8 +29,8 @@ export function LikedScreen() {
         {movies.length === 1 ? "1 film you liked" : `${movies.length} films you liked`}
       </p>
       <ul className="liked">
-        {movies.map((movie) => (
-          <li key={movie.id}>
+        {movies.map((movie, i) => (
+          <li key={movie.id} style={{ animationDelay: `${Math.min(i, 11) * 45}ms` }}>
             <Poster movie={movie} />
           </li>
         ))}

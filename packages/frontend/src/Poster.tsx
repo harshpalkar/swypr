@@ -1,4 +1,4 @@
-import { ReactElement } from "react";
+import { ReactElement, useState } from "react";
 import { Movie } from "./api";
 
 // field, first ink, second ink
@@ -81,9 +81,15 @@ function Art({ movie }: { movie: Movie }) {
 
 export function Poster({ movie }: { movie: Movie }) {
   const [field] = inksFor(movie);
+  const [failed, setFailed] = useState(false);
+  const photo = movie.posterUrl && !failed;
   return (
-    <div className={movie.posterUrl ? "poster" : "poster drawn"} style={{ background: field }}>
-      {movie.posterUrl ? <img src={movie.posterUrl} alt="" draggable={false} /> : <Art movie={movie} />}
+    <div className={photo ? "poster" : "poster drawn"} style={{ background: field }}>
+      {photo ? (
+        <img src={movie.posterUrl} alt="" draggable={false} onError={() => setFailed(true)} />
+      ) : (
+        <Art movie={movie} />
+      )}
       <div className="poster-type">
         <h2>{movie.title}</h2>
         <p>

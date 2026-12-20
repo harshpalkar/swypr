@@ -6,6 +6,11 @@ export interface Movie {
   description?: string;
   genres?: string[];
   director?: string;
+  cast?: string[];
+  rating?: number;
+  votes?: number;
+  runtime?: number;
+  tagline?: string;
 }
 
 export type Direction = "left" | "right";

@@ -30,6 +30,13 @@ export class MovieService {
   private refilling?: Promise<boolean>;
   private readonly expanded = new Set<string>();
 
+  // Sample films are cached like any other, so an older copy needs replacing.
+  async prepare(): Promise<void> {
+    if (!this.catalog.sample) return;
+    const films = await this.catalog.popular(1);
+    if (films) await this.repo.upsertMany(films);
+  }
+
   async getSuggestions(userId: string, limit: number): Promise<Movie[]> {
     const history = await this.swipes.findByUser(userId);
     let candidates = await this.repo.findUnswiped(userId, this.catalog.sample);

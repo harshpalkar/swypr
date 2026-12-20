@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { Movie } from "./api";
 import { App } from "./App";
 
 const film = (id: string, title: string) => ({ id, title, year: 2000, posterUrl: "", genres: ["Drama"] });
 const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
 
-let feed = [film("1", "First"), film("2", "Second")];
+let feed: Movie[] = [film("1", "First"), film("2", "Second")];
 let failSwipe = false;
 let failFeed = false;
 let hangSwipe = false;
@@ -77,6 +78,37 @@ describe("App", () => {
     fireEvent.keyDown(window, { key: "ArrowLeft", metaKey: true });
 
     expect(calls.some((c) => c.url.endsWith("/swipe"))).toBe(false);
+  });
+
+  it("shows a film's poster, and its own artwork if the image will not load", async () => {
+    feed = [{ ...film("1", "First"), posterUrl: "https://images.test/first.jpg" }];
+    const { container } = render(<App />);
+    await heading("First");
+    const image = () => container.querySelector('img[src="https://images.test/first.jpg"]');
+    expect(container.querySelector(".poster > svg")).toBeNull();
+
+    fireEvent.error(image()!);
+
+    expect(image()).toBeNull();
+    expect(container.querySelector(".poster > svg")).toBeTruthy();
+  });
+
+  it("shows the rating, running time, tagline and cast", async () => {
+    feed = [{ ...film("1", "First"), rating: 7.8, votes: 1200, runtime: 148, tagline: "A line", cast: ["Ann", "Bo"] }];
+    render(<App />);
+    await heading("First");
+
+    screen.getByRole("img", { name: "Rated 7.8 out of 10" });
+    screen.getByText("1,200 votes on TMDB");
+    screen.getByText("2h 28m");
+    screen.getByText("A line");
+    screen.getByText("Starring Ann, Bo");
+  });
+
+  it("shows no stars for a film without a rating", async () => {
+    render(<App />);
+    await heading("First");
+    expect(screen.queryByRole("img", { name: /Rated/ })).toBeNull();
   });
 
   it("brings the film back when the swipe cannot be saved", async () => {

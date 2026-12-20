@@ -1,10 +1,14 @@
 import { PointerEvent, useEffect, useState } from "react";
 import { Direction, Movie } from "./api";
 import { inksFor, Poster } from "./Poster";
+import { Stars } from "./Stars";
 import { useFeed } from "./useFeed";
 
 // how far a card must be dragged to count
 const COMMIT = 90;
+
+const duration = (minutes: number) =>
+  minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 
 const Cross = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -70,8 +74,14 @@ export function SwipeScreen() {
     else setDrag(null);
   };
 
+  // how far towards a decision the card has been dragged, from -1 to 1
+  const pull = Math.max(-1, Math.min(1, dx / COMMIT));
+
   return (
-    <section className="swipe">
+    <section
+      className={drag ? "swipe holding" : "swipe"}
+      style={{ "--like-pull": Math.max(0, pull), "--skip-pull": Math.max(0, -pull) } as React.CSSProperties}
+    >
       <div className="deck">
         {next && (
           <div className="card under" aria-hidden="true" key={`under-${next.id}`}>
@@ -104,6 +114,9 @@ export function SwipeScreen() {
             aria-hidden="true"
           >
             <Poster movie={leaving.movie} />
+            <span className={leaving.direction === "right" ? "stamp like" : "stamp skip"}>
+              {leaving.direction === "right" ? "Like" : "Skip"}
+            </span>
           </div>
         )}
       </div>
@@ -121,10 +134,31 @@ export function SwipeScreen() {
 
       <div className="details">
         {error && <p role="alert">{error}</p>}
-        <ul className="genres">
-          {movie.genres?.map((genre) => <li key={genre}>{genre}</li>)}
-        </ul>
-        <p className="about">{movie.description}</p>
+        <div className="about-film" key={movie.id}>
+          {movie.posterUrl && (
+            <p className="title">
+              {movie.title}
+              <span>
+                {movie.year || ""}
+                {movie.director ? `, ${movie.director}` : ""}
+              </span>
+            </p>
+          )}
+          {movie.rating && (
+            <p className="rating">
+              <Stars rating={movie.rating} />
+              <strong>{movie.rating.toFixed(1)}</strong>
+              {movie.votes && <span>{movie.votes.toLocaleString("en-US")} votes on TMDB</span>}
+            </p>
+          )}
+          <ul className="genres">
+            {movie.genres?.map((genre) => <li key={genre}>{genre}</li>)}
+            {movie.runtime && <li className="runtime">{duration(movie.runtime)}</li>}
+          </ul>
+          {movie.tagline && <p className="tagline">{movie.tagline}</p>}
+          <p className="about">{movie.description}</p>
+          {!!movie.cast?.length && <p className="cast">Starring {movie.cast.join(", ")}</p>}
+        </div>
         <p className="hint">Drag the poster, or use the left and right arrow keys.</p>
         {movie.id.startsWith("sample-") && (
           <p className="sample">These are sample films, shown until a TMDB key is added.</p>

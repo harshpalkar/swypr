@@ -9,6 +9,10 @@ const detail = (id: number, extra = {}) => ({
   poster_path: "/p.jpg",
   overview: "About it",
   popularity: 50,
+  vote_average: 7.84,
+  vote_count: 1200,
+  runtime: 148,
+  tagline: "A line",
   adult: false,
   genres: [{ name: "Drama" }],
   credits: {
@@ -40,9 +44,22 @@ describe("TMDB catalog", () => {
         director: "D",
         cast: ["A", "B", "C"],
         popularity: 50,
+        rating: 7.8,
+        votes: 1200,
+        runtime: 148,
+        tagline: "A line",
       },
     ]);
     expect(String(fetchMock.mock.calls[0][0])).toContain("/movie/popular?page=2&api_key=k3y");
+  });
+
+  it("leaves out a rating nobody has voted on, and an unknown running time", async () => {
+    fetchMock
+      .mockResolvedValueOnce(json({ results: [{ id: 7 }] }))
+      .mockResolvedValueOnce(json(detail(7, { vote_average: 0, vote_count: 0, runtime: 0, tagline: "" })));
+
+    const [movie] = (await catalog.popular(1))!;
+    for (const key of ["rating", "votes", "runtime", "tagline"]) expect(movie).not.toHaveProperty(key);
   });
 
   it("asks for recommendations of a liked film", async () => {
