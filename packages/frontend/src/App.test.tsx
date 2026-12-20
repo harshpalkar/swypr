@@ -70,6 +70,15 @@ describe("App", () => {
     expect(calls.find((c) => c.url === "/movies/1/swipe")?.init?.body).toBe('{"direction":"left"}');
   });
 
+  it("leaves browser shortcuts alone", async () => {
+    render(<App />);
+    await heading("First");
+    fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
+    fireEvent.keyDown(window, { key: "ArrowLeft", metaKey: true });
+
+    expect(calls.some((c) => c.url.endsWith("/swipe"))).toBe(false);
+  });
+
   it("brings the film back when the swipe cannot be saved", async () => {
     failSwipe = true;
     render(<App />);

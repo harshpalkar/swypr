@@ -59,5 +59,5 @@ export function useFeed() {
     await refresh().catch((err) => setError((err as Error).message));
   }
 
-  return { movie: queue[0], loading: loading || saving > 0, error, swipe, retry: load };
+  return { movie: queue[0], next: queue[1], loading: loading || saving > 0, error, swipe, retry: load };
 }

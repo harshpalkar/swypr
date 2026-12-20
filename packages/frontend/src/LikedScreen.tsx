@@ -24,12 +24,17 @@ export function LikedScreen() {
     return <p className="note">No likes yet. Swipe right on a film and it lands here.</p>;
 
   return (
-    <ul className="liked">
-      {movies.map((movie) => (
-        <li key={movie.id}>
-          <Poster movie={movie} />
-        </li>
-      ))}
-    </ul>
+    <section>
+      <p className="count">
+        {movies.length === 1 ? "1 film you liked" : `${movies.length} films you liked`}
+      </p>
+      <ul className="liked">
+        {movies.map((movie) => (
+          <li key={movie.id}>
+            <Poster movie={movie} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
