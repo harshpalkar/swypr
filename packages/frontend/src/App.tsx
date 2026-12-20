@@ -26,7 +26,10 @@ export function App() {
         {tab === "Swipe" && <SwipeScreen />}
         {tab === "Liked" && <LikedScreen />}
       </main>
-      <footer>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
+      <footer>
+        <img src="/tmdb.svg" alt="TMDB" width="95" height="41" />
+        <p>This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+      </footer>
     </>
   );
 }

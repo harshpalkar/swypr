@@ -56,6 +56,7 @@ nav button[aria-current] { background: var(--ink); color: var(--house); }
   margin-inline: auto;
 }
 .deck { grid-area: deck; position: relative; width: min(100%, max(15rem, calc((100dvh - 15.5rem) * 2 / 3))); margin-inline: auto; aspect-ratio: 2 / 3; }
+.swipe { --pull: calc(var(--like-pull) + var(--skip-pull)); }
 .card { position: absolute; inset: 0; border-radius: 1rem; box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.7); user-select: none; }
 .card.top { touch-action: pan-y; cursor: grab; transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.3); animation: settle 0.3s ease-out; }
 .card.top.dragging { cursor: grabbing; transition: none; }
@@ -79,7 +80,8 @@ nav button[aria-current] { background: var(--ink); color: var(--house); }
 .poster img, .poster > svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .poster img { animation: appear 0.35s ease-out; }
 /* a real poster carries its own title, so ours is kept for screen readers only */
-.poster:not(.drawn) .poster-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+.poster:not(.drawn) .card .poster { height: 100%; aspect-ratio: auto; border-radius: inherit; }
+.poster-type { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
 /* a printed margin around the drawn sheets */
 .poster.drawn::after { content: ""; position: absolute; inset: 3cqw; border: 0.6cqw solid rgb(253 246 233 / 0.55); border-radius: 0.6rem; pointer-events: none; }
 .poster-type { position: absolute; inset: auto 0 0; padding: 30cqw 8cqw 8cqw; background: linear-gradient(transparent, rgb(12 6 24 / 0.82)); }
@@ -105,7 +107,8 @@ nav button[aria-current] { background: var(--ink); color: var(--house); }
 
 .details { grid-area: details; display: flex; flex-direction: column; gap: 0.85rem; }
 .about-film { display: flex; flex-direction: column; gap: 0.85rem; animation: rise 0.35s ease-out; }
-.title { font-size: 2rem; font-weight: 800; font-stretch: 75%; line-height: 1; }
+.title { font-size: calc(2rem + 0.5rem * var(--pull)); font-weight: 800; font-stretch: calc(75% + 25% * var(--pull)); line-height: 1; }
+.card.top .poster h2 { font-stretch: calc(75% + 25% * var(--pull)); }
 .title span { display: block; margin-top: 0.3rem; font-size: 0.95rem; font-weight: 400; font-stretch: 100%; color: var(--quiet); }
 .genres { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .genres li { font-size: 0.85rem; padding: 0.2rem 0.7rem; border-radius: 999px; background: rgb(253 246 233 / 0.12); }
@@ -143,20 +146,59 @@ nav button[aria-current] { background: var(--ink); color: var(--house); }
   .about { font-size: 1.15rem; }
 }
 
+/* phones: the poster runs edge to edge */
+@media (max-width: 47.99rem) {
+  .swipe { max-width: none; }
+  .deck { width: 100vw; margin-inline: calc(50% - 50vw); aspect-ratio: auto; height: max(22rem, calc(100dvh - 12.5rem)); }
+  .card { border-radius: 0; box-shadow: none; }
+  .card.under { transform: scale(calc(0.96 + 0.04 * var(--pull))); }
+  .stamp { top: 1.5rem; }
+  .actions, .details { padding-inline: 0.25rem; }
+}
+
 .note { align-self: center; max-width: 22rem; text-align: center; line-height: 1.5; font-size: 1.2rem; }
 .note button { margin-top: 1rem; }
 .count { margin-bottom: 0.9rem; color: var(--quiet); }
 main > section:not(.swipe) { flex: 1; }
-.liked { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.9rem; }
-.liked li { animation: rise 0.35s ease-out backwards; transition: transform 0.2s; }
-@media (hover: hover) { .liked li:hover { transform: translateY(-0.4rem) rotate(-1deg); } }
-.liked .poster { border-radius: 0.7rem; box-shadow: 0 0.8rem 1.5rem -0.8rem rgb(0 0 0 / 0.7); }
-.liked .poster.drawn::after { border-radius: 0.4rem; }
-footer { font-size: 0.75rem; color: var(--quiet); text-align: center; }
+.tickets { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 1.1rem; }
+/* a stub on the left, torn along dashes, with a notch cut at each end of the tear */
+.ticket {
+  --cut: 6.5rem;
+  --stock: #f2e6b8;
+  --print: #3a0f1a;
+  --stamp: #b32a17;
+  display: grid;
+  grid-template-columns: var(--cut) minmax(0, 1fr);
+  background: var(--stock);
+  color: var(--print);
+  border-radius: 0.6rem;
+  -webkit-mask: radial-gradient(circle at var(--cut) 0, #0000 0.6rem, #000 calc(0.6rem + 0.5px)) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--cut) 100%, #0000 0.6rem, #000 calc(0.6rem + 0.5px)) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle at var(--cut) 0, #0000 0.6rem, #000 calc(0.6rem + 0.5px)) top / 100% 51% no-repeat,
+    radial-gradient(circle at var(--cut) 100%, #0000 0.6rem, #000 calc(0.6rem + 0.5px)) bottom / 100% 51% no-repeat;
+  animation: rise 0.35s ease-out backwards;
+  transition: transform 0.2s;
+}
+.ticket:nth-child(odd) { rotate: -0.4deg; }
+.ticket:nth-child(even) { rotate: 0.4deg; }
+@media (hover: hover) { .ticket:hover { transform: translateY(-0.3rem); } }
+.stub { display: flex; align-items: center; padding: 0.6rem; border-right: 2px dashed rgb(58 15 26 / 0.35); }
+.stub .poster { width: 100%; border-radius: 0.3rem; }
+.stub .poster.drawn::after { display: none; }
+.admit { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 0.3rem; padding: 0.9rem 1rem 1.9rem; }
+.admit h2 { font-size: 1.6rem; font-weight: 800; font-stretch: 75%; line-height: 1; text-wrap: balance; }
+.admit .meta { font-size: 0.9rem; }
+.admit .rating strong { font-size: 1.05rem; }
+.admit .stars { color: rgb(58 15 26 / 0.2); font-size: 1.05rem; }
+.admit .stars .fill { color: var(--stamp); }
+.admit-one { position: absolute; right: 0.8rem; bottom: 0.6rem; rotate: 5deg; padding: 0.05rem 0.5rem; border: 2px solid var(--stamp); border-radius: 0.2rem; color: var(--stamp); font-size: 0.8rem; font-weight: 800; font-stretch: 75%; }
+footer { font-size: 0.75rem; color: var(--quiet); text-align: center; display: grid; justify-items: center; gap: 0.6rem; }
+footer p { margin: 0; max-width: 28rem; }
+footer img { display: block; opacity: 0.9; }
 
 @media (prefers-reduced-motion: reduce) {
   :root, .card.top, .actions button { transition: none; }
-  .card.top, .poster img, .about-film, .liked li, .fan .poster { animation: none; }
-  .card.under, .liked li { transition: none; }
+  .card.top, .poster img, .about-film, .ticket, .fan .poster { animation: none; }
+  .card.under, .ticket { transition: none; }
   .card.leaving { display: none; }
 }

@@ -79,7 +79,7 @@ function Art({ movie }: { movie: Movie }) {
   );
 }
 
-export function Poster({ movie }: { movie: Movie }) {
+export function Poster({ movie, titled = true }: { movie: Movie; titled?: boolean }) {
   const [field] = inksFor(movie);
   const [failed, setFailed] = useState(false);
   const photo = movie.posterUrl && !failed;
@@ -90,13 +90,15 @@ export function Poster({ movie }: { movie: Movie }) {
       ) : (
         <Art movie={movie} />
       )}
-      <div className="poster-type">
-        <h2>{movie.title}</h2>
-        <p>
-          {movie.year || ""}
-          {movie.director ? `, ${movie.director}` : ""}
-        </p>
-      </div>
+      {titled && (
+        <div className="poster-type">
+          <h2>{movie.title}</h2>
+          <p>
+            {movie.year || ""}
+            {movie.director ? `, ${movie.director}` : ""}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

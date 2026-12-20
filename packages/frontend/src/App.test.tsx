@@ -8,6 +8,7 @@ const film = (id: string, title: string) => ({ id, title, year: 2000, posterUrl:
 const ok = (data: unknown) => new Response(JSON.stringify({ data }), { status: 200 });
 
 let feed: Movie[] = [film("1", "First"), film("2", "Second")];
+let likes: Movie[] = [film("9", "Loved One")];
 let failSwipe = false;
 let failFeed = false;
 let hangSwipe = false;
@@ -15,6 +16,7 @@ const calls: { url: string; init?: RequestInit }[] = [];
 
 beforeEach(() => {
   feed = [film("1", "First"), film("2", "Second")];
+  likes = [film("9", "Loved One")];
   failSwipe = false;
   failFeed = false;
   hangSwipe = false;
@@ -28,7 +30,7 @@ beforeEach(() => {
       feed = feed.filter((f) => !url.includes(`/${f.id}/`));
       return new Response(null, { status: 204 });
     }
-    if (url.startsWith("/likes")) return ok([film("9", "Loved One")]);
+    if (url.startsWith("/likes")) return ok(likes);
     if (failFeed) return new Response(JSON.stringify({ message: "Films are unavailable" }), { status: 503 });
     return ok(feed);
   });
@@ -49,6 +51,13 @@ const swiping = () => {
 };
 
 describe("App", () => {
+  it("shows the TMDB logo with the attribution notice on every screen", async () => {
+    swiping();
+    const logo = await screen.findByRole("img", { name: "TMDB" });
+    expect(logo.getAttribute("src")).toBe("/tmdb.svg");
+    expect(screen.getByText(/not endorsed or certified by TMDB/)).toBeTruthy();
+  });
+
   it("opens on the homepage and saves no swipes from there", async () => {
     render(<App />);
     screen.getByRole("heading", { name: "Find something to watch tonight" });
@@ -204,5 +213,24 @@ describe("App", () => {
     await heading("First");
     fireEvent.click(screen.getByRole("button", { name: "Liked" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Loved One" })).toBeTruthy());
+  });
+
+  it("shows each liked film as a ticket with its year, director and rating", async () => {
+    likes = [{ ...film("9", "Loved One"), year: 2021, director: "Dee Rees", rating: 8.1, votes: 300 }];
+    swiping();
+    await heading("First");
+    fireEvent.click(screen.getByRole("button", { name: "Liked" }));
+    const ticket = (await screen.findByRole("heading", { name: "Loved One" })).closest("li")!;
+    expect(ticket.textContent).toContain("2021, Dee Rees");
+    expect(ticket.textContent).toContain("8.1");
+    expect(ticket.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe("Rated 8.1 out of 10");
+  });
+
+  it("lights the liked screen deep red", async () => {
+    swiping();
+    await heading("First");
+    fireEvent.click(screen.getByRole("button", { name: "Liked" }));
+    await heading("Loved One");
+    expect(document.documentElement.style.getPropertyValue("--light")).toBe("#6b1a2b");
   });
 });
