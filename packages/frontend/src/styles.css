@@ -29,9 +29,23 @@ header { display: flex; justify-content: space-between; align-items: center; }
 h1 { font-size: 2.1rem; font-weight: 800; font-stretch: 75%; letter-spacing: -0.02em; line-height: 1; }
 button { font: inherit; font-weight: 650; color: inherit; background: none; border: 2px solid var(--quiet); border-radius: 999px; padding: 0.55rem 1.25rem; cursor: pointer; }
 button:focus-visible { outline: 3px solid var(--marigold); outline-offset: 3px; }
+h1 .brand { font: inherit; font-stretch: inherit; letter-spacing: inherit; border: 0; border-radius: 0.3rem; padding: 0; }
 nav { display: flex; gap: 0.2rem; padding: 0.2rem; border-radius: 999px; background: rgb(0 0 0 / 0.28); }
 nav button { border: 0; padding: 0.4rem 1rem; }
 nav button[aria-current] { background: var(--ink); color: var(--house); }
+
+.home { display: flex; flex-direction: column; align-items: center; gap: 2rem; text-align: center; }
+/* three sheets held like a hand of cards */
+.fan { position: relative; width: 100%; max-width: 22rem; height: clamp(13rem, 38dvh, 22rem); }
+.fan .poster { position: absolute; bottom: 0; left: 50%; height: 92%; translate: -50% 0; transform-origin: 50% 130%; box-shadow: 0 1.5rem 3rem -1rem rgb(0 0 0 / 0.7); animation: deal 0.7s 0.1s cubic-bezier(0.2, 0.9, 0.3, 1.15) backwards; }
+.fan .poster:nth-child(1) { z-index: 1; }
+.fan .poster:nth-child(2) { rotate: -15deg; }
+.fan .poster:nth-child(3) { rotate: 15deg; }
+@keyframes deal { from { rotate: 0deg; opacity: 0; } }
+.pitch { max-width: 28rem; display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.pitch h2 { font-size: clamp(2.6rem, 9vw, 4.2rem); font-weight: 800; font-stretch: 75%; line-height: 0.95; letter-spacing: -0.02em; text-wrap: balance; }
+.pitch p { line-height: 1.55; font-size: 1.1rem; }
+.pitch button { margin-top: 0.5rem; padding: 0.85rem 2.25rem; font-size: 1.2rem; background: var(--marigold); border-color: var(--marigold); color: var(--house); }
 
 .swipe {
   display: grid;
@@ -108,6 +122,12 @@ nav button[aria-current] { background: var(--ink); color: var(--house); }
 @media (hover: hover) { .hint { display: block; } }
 [role="alert"] { color: var(--marigold); line-height: 1.45; }
 
+@media (min-width: 48rem) {
+  .home { flex-direction: row-reverse; justify-content: space-between; text-align: left; gap: 3rem; }
+  .fan { flex: 1; height: clamp(18rem, 55dvh, 26rem); }
+  .pitch { flex: 1; align-items: flex-start; }
+}
+
 /* wide screens: the poster on one side, everything about it on the other */
 @media (min-width: 48rem) {
   .swipe {
@@ -136,7 +156,7 @@ footer { font-size: 0.75rem; color: var(--quiet); text-align: center; }
 
 @media (prefers-reduced-motion: reduce) {
   :root, .card.top, .actions button { transition: none; }
-  .card.top, .poster img, .about-film, .liked li { animation: none; }
+  .card.top, .poster img, .about-film, .liked li, .fan .poster { animation: none; }
   .card.under, .liked li { transition: none; }
   .card.leaving { display: none; }
 }

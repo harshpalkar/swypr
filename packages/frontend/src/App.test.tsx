@@ -41,19 +41,56 @@ afterEach(() => {
 const heading = (name: string) => screen.findByRole("heading", { name });
 const header = (i: number) => (calls[i].init?.headers as Record<string, string>)["X-Swypr-Id"];
 
+// the app opens on the homepage
+const swiping = () => {
+  const view = render(<App />);
+  fireEvent.click(screen.getByRole("button", { name: "Start swiping" }));
+  return view;
+};
+
 describe("App", () => {
-  it("shows the first film and keeps one visitor id", async () => {
+  it("opens on the homepage and saves no swipes from there", async () => {
     render(<App />);
+    screen.getByRole("heading", { name: "Find something to watch tonight" });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+
+    expect(calls.some((c) => c.url.endsWith("/swipe"))).toBe(false);
+  });
+
+  it("previews up to three posters on the homepage", async () => {
+    feed = ["1", "2", "3", "4"].map((id) => film(id, `Film ${id}`));
+    const { container } = render(<App />);
+
+    await waitFor(() => expect(container.querySelectorAll(".fan .poster")).toHaveLength(3));
+  });
+
+  it("can still start when the homepage preview fails to load", async () => {
+    failFeed = true;
+    render(<App />);
+    failFeed = false;
+    fireEvent.click(screen.getByRole("button", { name: "Start swiping" }));
+    await heading("First");
+  });
+
+  it("goes back to the homepage from the name at the top", async () => {
+    swiping();
+    await heading("First");
+    fireEvent.click(screen.getByRole("button", { name: "Swypr" }));
+    screen.getByRole("button", { name: "Start swiping" });
+  });
+
+  it("shows the first film and keeps one visitor id", async () => {
+    swiping();
     await heading("First");
     cleanup();
-    render(<App />);
+    swiping();
     await heading("First");
     expect(header(0)).toMatch(/^[0-9a-f-]{36}$/);
     expect(header(1)).toBe(header(0));
   });
 
   it("saves a like and moves to the next film", async () => {
-    render(<App />);
+    swiping();
     await heading("First");
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
 
@@ -63,7 +100,7 @@ describe("App", () => {
   });
 
   it("skips with the left arrow key", async () => {
-    render(<App />);
+    swiping();
     await heading("First");
     fireEvent.keyDown(window, { key: "ArrowLeft" });
 
@@ -72,7 +109,7 @@ describe("App", () => {
   });
 
   it("leaves browser shortcuts alone", async () => {
-    render(<App />);
+    swiping();
     await heading("First");
     fireEvent.keyDown(window, { key: "ArrowLeft", altKey: true });
     fireEvent.keyDown(window, { key: "ArrowLeft", metaKey: true });
@@ -82,7 +119,7 @@ describe("App", () => {
 
   it("shows a film's poster, and its own artwork if the image will not load", async () => {
     feed = [{ ...film("1", "First"), posterUrl: "https://images.test/first.jpg" }];
-    const { container } = render(<App />);
+    const { container } = swiping();
     await heading("First");
     const image = () => container.querySelector('img[src="https://images.test/first.jpg"]');
     expect(container.querySelector(".poster > svg")).toBeNull();
@@ -95,7 +132,7 @@ describe("App", () => {
 
   it("shows the rating, running time, tagline and cast", async () => {
     feed = [{ ...film("1", "First"), rating: 7.8, votes: 1200, runtime: 148, tagline: "A line", cast: ["Ann", "Bo"] }];
-    render(<App />);
+    swiping();
     await heading("First");
 
     screen.getByRole("img", { name: "Rated 7.8 out of 10" });
@@ -106,14 +143,14 @@ describe("App", () => {
   });
 
   it("shows no stars for a film without a rating", async () => {
-    render(<App />);
+    swiping();
     await heading("First");
     expect(screen.queryByRole("img", { name: /Rated/ })).toBeNull();
   });
 
   it("brings the film back when the swipe cannot be saved", async () => {
     failSwipe = true;
-    render(<App />);
+    swiping();
     await heading("First");
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
 
@@ -123,7 +160,7 @@ describe("App", () => {
 
   it("explains a failed load and retries", async () => {
     failFeed = true;
-    render(<App />);
+    swiping();
     await screen.findByText("Films are unavailable");
     failFeed = false;
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
@@ -132,20 +169,20 @@ describe("App", () => {
 
   it("says when there is nothing left", async () => {
     feed = [];
-    render(<App />);
+    swiping();
     await screen.findByText(/seen every film/);
   });
 
   it("says when the films are samples", async () => {
     feed = [film("sample-1", "First")];
-    render(<App />);
+    swiping();
     await screen.findByText(/sample films/);
   });
 
   it("does not claim the films ran out while a swipe is still being saved", async () => {
     feed = [film("1", "First")];
     hangSwipe = true;
-    render(<App />);
+    swiping();
     await heading("First");
     fireEvent.click(screen.getByRole("button", { name: "Like" }));
 
@@ -155,7 +192,7 @@ describe("App", () => {
 
   it("can look again once the films run out", async () => {
     feed = [];
-    render(<App />);
+    swiping();
     await screen.findByText(/seen every film/);
     feed = [film("3", "Third")];
     fireEvent.click(screen.getByRole("button", { name: "Look again" }));
@@ -163,7 +200,7 @@ describe("App", () => {
   });
 
   it("lists liked films", async () => {
-    render(<App />);
+    swiping();
     await heading("First");
     fireEvent.click(screen.getByRole("button", { name: "Liked" }));
     await waitFor(() => expect(screen.getByRole("heading", { name: "Loved One" })).toBeTruthy());

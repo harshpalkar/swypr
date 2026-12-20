@@ -1,13 +1,18 @@
 import { useState } from "react";
+import { HomeScreen } from "./HomeScreen";
 import { LikedScreen } from "./LikedScreen";
 import { SwipeScreen } from "./SwipeScreen";
 
 export function App() {
-  const [tab, setTab] = useState<"Swipe" | "Liked">("Swipe");
+  const [tab, setTab] = useState<"Home" | "Swipe" | "Liked">("Home");
   return (
     <>
       <header>
-        <h1>Swypr</h1>
+        <h1>
+          <button className="brand" onClick={() => setTab("Home")}>
+            Swypr
+          </button>
+        </h1>
         <nav>
           {(["Swipe", "Liked"] as const).map((name) => (
             <button key={name} aria-current={tab === name ? "page" : undefined} onClick={() => setTab(name)}>
@@ -16,7 +21,11 @@ export function App() {
           ))}
         </nav>
       </header>
-      <main>{tab === "Swipe" ? <SwipeScreen /> : <LikedScreen />}</main>
+      <main>
+        {tab === "Home" && <HomeScreen onStart={() => setTab("Swipe")} />}
+        {tab === "Swipe" && <SwipeScreen />}
+        {tab === "Liked" && <LikedScreen />}
+      </main>
       <footer>This product uses the TMDB API but is not endorsed or certified by TMDB.</footer>
     </>
   );

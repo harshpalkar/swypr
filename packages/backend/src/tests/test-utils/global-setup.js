@@ -11,6 +11,7 @@ module.exports = async () => {
   await server.start();
   const port = await listening;
   process.env.DATABASE_URL = `postgres://postgres@127.0.0.1:${port}/postgres`;
-  delete process.env.TMDB_API_KEY;
+  // empty, not deleted: dotenv would read a real key back from .env and tests would call TMDB
+  process.env.TMDB_API_KEY = "";
   globalThis.__pg = { db, server };
 };
